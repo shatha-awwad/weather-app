@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تطبيق الطقس | Fetch API و localStorage</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: #111118;
+      color: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      padding: 30px 16px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      margin: 0 0 6px;
+      color: #f5b700;
+      font-size: 30px;
+    }
+
+    .header p {
+      margin: 0;
+      color: #9ca3af;
+      font-size: 14px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid #2c2c3a;
+      background-color: #1a1a24;
+      color: #ffffff;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: #f5b700;
+    }
+
+    .search-box button {
+      padding: 0 22px;
+      border-radius: 12px;
+      border: none;
+      background-color: #f5b700;
+      color: #111118;
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .recent-section {
+      margin-bottom: 22px;
+    }
+
+    .recent-title {
+      font-size: 14px;
+      color: #9ca3af;
+      margin-bottom: 10px;
+    }
+
+    .recent-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .recent-chip {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid #2c2c3a;
+      background-color: #1a1a24;
+      color: #e5e7eb;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .recent-chip:hover {
+      border-color: #f5b700;
+      color: #f5b700;
+    }
+
+    .weather-card {
+      background-color: #1a1a24;
+      border: 1px solid #2c2c3a;
+      border-radius: 16px;
+      padding: 22px;
+      display: none;
+    }
+
+    .weather-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .city-name {
+      font-size: 24px;
+      font-weight: bold;
+      color: #f5b700;
+      margin: 0;
+    }
+
+    .temp-value {
+      font-size: 38px;
+      font-weight: bold;
+      color: #ffffff;
+    }
+
+    .weather-desc {
+      color: #d1d5db;
+      font-size: 15px;
+      margin-bottom: 18px;
+    }
+
+    .weather-details {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .detail-box {
+      background-color: #111118;
+      border: 1px solid #2c2c3a;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      color: #9ca3af;
+    }
+
+    .detail-box strong {
+      display: block;
+      color: #ffffff;
+      font-size: 16px;
+      margin-top: 4px;
+    }
+
+    .status-msg {
+      text-align: center;
+      color: #9ca3af;
+      padding: 16px;
+      font-size: 14px;
+    }
+
+    .error-msg {
+      color: #f87171;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-container">
+    <div class="header">
+      <h1>تطبيق الطقس</h1>
+      <p>الأسبوع 10 — واجهة Fetch API والتخزين المحلي (localStorage)</p>
+    </div>
+
+    <form class="search-box" id="searchForm">
+      <input
+        type="text"
+        id="cityInput"
+        placeholder="اكتب اسم المدينة (مثلاً: London أو Gaza أو Tokyo)"
+        autocomplete="off"
+      />
+      <button type="submit">بحث</button>
+    </form>
+
+    <div class="recent-section">
+      <div class="recent-title">عمليات البحث الأخيرة</div>
+      <div class="recent-list" id="recentList"></div>
+    </div>
+
+    <div class="status-msg" id="statusMsg">ابحث عن مدينة لعرض حالة الطقس الحالية.</div>
+
+    <div class="weather-card" id="weatherCard">
+      <div class="weather-top">
+        <h2 class="city-name" id="cityName"></h2>
+        <div class="temp-value" id="tempValue"></div>
+      </div>
+      <div class="weather-desc" id="weatherDesc"></div>
+      <div class="weather-details">
+        <div class="detail-box">
+          الرطوبة النسبية
+          <strong id="humidityValue"></strong>
+        </div>
+        <div class="detail-box">
+          سرعة الرياح
+          <strong id="windValue"></strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const searchForm = document.getElementById('searchForm');
+    const cityInput = document.getElementById('cityInput');
+    const recentList = document.getElementById('recentList');
+    const statusMsg = document.getElementById('statusMsg');
+    const weatherCard = document.getElementById('weatherCard');
+    const cityNameEl = document.getElementById('cityName');
+    const tempValueEl = document.getElementById('tempValue');
+    const weatherDescEl = document.getElementById('weatherDesc');
+    const humidityValueEl = document.getElementById('humidityValue');
+    const windValueEl = document.getElementById('windValue');
+
+    const STORAGE_KEY = 'recentWeatherCities';
+
+    function getRecentCities() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    }
+
+    function saveRecentCity(city) {
+      let cities = getRecentCities().filter(
+        (item) => item.toLowerCase() !== city.toLowerCase()
+      );
+      cities.unshift(city);
+      cities = cities.slice(0, 6);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cities));
+      renderRecentCities();
+    }
+
+    function renderRecentCities() {
+      const cities = getRecentCities();
+      recentList.innerHTML = '';
+
+      if (cities.length === 0) {
+        recentList.innerHTML = '<span style="color:#6b7280;font-size:13px;">لا توجد عمليات بحث سابقة بعد.</span>';
+        return;
+      }
+
+      cities.forEach((city) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'recent-chip';
+        chip.textContent = city;
+        chip.addEventListener('click', () => {
+          cityInput.value = city;
+          fetchWeather(city);
+        });
+        recentList.appendChild(chip);
+      });
+    }
+
+    function getWeatherDescription(code) {
+      if (code === 0) return 'سماء صافية ☀️';
+      if (code >= 1 && code <= 3) return 'غائم جزئياً ⛅';
+      if (code === 45 || code === 48) return 'ضباب 🌫️';
+      if (code >= 51 && code <= 67) return 'أمطار خفيفة إلى متوسطة 🌧️';
+      if (code >= 71 && code <= 77) return 'ثلوج ❄️';
+      if (code >= 80 && code <= 82) return 'زخات مطرية 🌦️';
+      if (code >= 95) return 'عاصفة رعدية ⛈️';
+      return 'طقس متقلب';
+    }
+
+    async function fetchWeather(city) {
+      statusMsg.className = 'status-msg';
+      statusMsg.textContent = 'جاري جلب بيانات الطقس...';
+      weatherCard.style.display = 'none';
+
+      try {
+        const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=ar&format=json`;
+        const geoRes = await fetch(geoUrl);
+        if (!geoRes.ok) throw new Error('Network error');
+        const geoData = await geoRes.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          throw new Error('City not found');
+        }
+
+        const place = geoData.results[0];
+        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m`;
+        const weatherRes = await fetch(weatherUrl);
+        if (!weatherRes.ok) throw new Error('Weather fetch failed');
+        const weatherData = await weatherRes.json();
+
+        const current = weatherData.current;
+        const displayCity = place.country ? `${place.name}، ${place.country}` : place.name;
+
+        cityNameEl.textContent = displayCity;
+        tempValueEl.textContent = `${Math.round(current.temperature_2m)}°C`;
+        weatherDescEl.textContent = getWeatherDescription(current.weather_code);
+        humidityValueEl.textContent = `${current.relative_humidity_2m}%`;
+        windValueEl.textContent = `${current.wind_speed_10m} كم/س`;
+
+        weatherCard.style.display = 'block';
+        statusMsg.textContent = '';
+        saveRecentCity(place.name);
+      } catch (err) {
+        weatherCard.style.display = 'none';
+        statusMsg.className = 'status-msg error-msg';
+        statusMsg.textContent =
+          err.message === 'City not found'
+            ? 'لم يتم العثور على المدينة، جرّب كتابة اسمها بالإنجليزية مثل London أو Gaza.'
+            : 'تعذر جلب البيانات حالياً، تأكد من الاتصال بالإنترنت وأعد المحاولة.';
+      }
+    }
+
+    searchForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const city = cityInput.value.trim();
+      if (!city) return;
+      fetchWeather(city);
+    });
+
+    renderRecentCities();
+  </script>
+</body>
+</html>
